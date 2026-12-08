@@ -3,7 +3,8 @@
 # and keeps a copy in reports/watch.txt. Stop it with Control-C.
 cd "$(dirname "$0")"
 out=reports/watch.txt
-printf '%-8s  %-22s  %-7s  %s\n' "time" "cpu (target 60%)" "wanted" "replicas ready" | tee -a "$out"
+target=$(kubectl get hpa pedalroute -o jsonpath='{.spec.metrics[0].resource.target.averageUtilization}' 2>/dev/null)
+printf '%-8s  %-22s  %-7s  %s\n' "time" "cpu (target ${target:-?}%)" "wanted" "replicas ready" | tee -a "$out"
 while true; do
   cpu=$(kubectl get hpa pedalroute -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}' 2>/dev/null)
   wanted=$(kubectl get hpa pedalroute -o jsonpath='{.status.desiredReplicas}' 2>/dev/null)

@@ -1,0 +1,24 @@
+name: chart
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint
+        run: helm lint .
+      - name: Install helm-unittest
+        run: helm plugin install https://github.com/helm-unittest/helm-unittest.git --version v1.1.1
+      - name: Unit tests
+        run: helm unittest .
+      - name: Default render has no zone routing
+        run: |
+          ! helm template pedalroute . | grep -q trafficDistribution
+      - name: Guard stops zone routing with a low minimum
+        run: |
+          ! helm template pedalroute . --set zoneRouting.enabled=true --set autoscaling.minReplicas=2

@@ -7,3 +7,9 @@ load.sh
 watch.sh
 __pycache__/
 .DS_Store
+docs/
+tests/
+.github/
+Makefile
+probe.js
+platform/

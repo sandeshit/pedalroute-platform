@@ -1,0 +1,17 @@
+suite: autoscaler
+templates:
+  - templates/hpa.yaml
+tests:
+  - it: keeps at least three pods through the rush
+    asserts:
+      - equal:
+          path: spec.minReplicas
+          value: 3
+      - equal:
+          path: spec.maxReplicas
+          value: 3
+  - it: scales on CPU at the target in values
+    asserts:
+      - equal:
+          path: spec.metrics[0].resource.target.averageUtilization
+          value: 80

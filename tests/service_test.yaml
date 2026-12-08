@@ -1,0 +1,28 @@
+suite: service
+templates:
+  - templates/service.yaml
+tests:
+  - it: has no zone routing by default
+    asserts:
+      - notExists:
+          path: spec.trafficDistribution
+  - it: turns on PreferClose with the zoneRouting switch
+    set:
+      zoneRouting.enabled: true
+    asserts:
+      - equal:
+          path: spec.trafficDistribution
+          value: PreferClose
+  - it: refuses zone routing with an autoscaler minimum under three
+    set:
+      zoneRouting.enabled: true
+      autoscaling.minReplicas: 2
+    asserts:
+      - failedTemplate:
+          errorPattern: "zoneRouting needs minReplicas of at least 3"
+  - it: allows a lower minimum when zone routing is off
+    set:
+      autoscaling.minReplicas: 2
+    asserts:
+      - notExists:
+          path: spec.trafficDistribution

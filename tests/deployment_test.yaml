@@ -1,0 +1,37 @@
+suite: deployment
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: spreads pods across nodes
+    asserts:
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].topologyKey
+          value: kubernetes.io/hostname
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].whenUnsatisfiable
+          value: DoNotSchedule
+  - it: rolls out one pod at a time inside the quota
+    asserts:
+      - equal:
+          path: spec.strategy.rollingUpdate.maxSurge
+          value: 0
+      - equal:
+          path: spec.strategy.rollingUpdate.maxUnavailable
+          value: 1
+  - it: waits before stopping so the Service stops sending traffic first
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].lifecycle.preStop.sleep.seconds
+          value: 5
+  - it: has no zone affinity by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity
+  - it: prefers the riders' zone when zone routing is on
+    set:
+      zoneRouting.enabled: true
+      zoneRouting.riderZone: zone-b
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.nodeAffinity.preferredDuringSchedulingIgnoredDuringExecution[0].preference.matchExpressions[0].values[0]
+          value: zone-b

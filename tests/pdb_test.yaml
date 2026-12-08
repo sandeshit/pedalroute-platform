@@ -1,0 +1,9 @@
+suite: disruption budget
+templates:
+  - templates/pdb.yaml
+tests:
+  - it: lets a node drain take only one pod at a time
+    asserts:
+      - equal:
+          path: spec.maxUnavailable
+          value: 1
