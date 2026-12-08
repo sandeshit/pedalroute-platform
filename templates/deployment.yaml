@@ -8,6 +8,10 @@ spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       {{- include "pedalroute.selectorLabels" . | nindent 6 }}
@@ -18,10 +22,33 @@ spec:
       annotations:
         checksum/app: {{ .Files.Get "app.py" | sha256sum }}
     spec:
+      {{- if .Values.zoneRouting.enabled }}
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/zone
+                    operator: In
+                    values: [{{ .Values.zoneRouting.riderZone }}]
+                    {{- end }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: pedalroute
       containers:
         - name: api
           image: {{ .Values.image }}
           command: ["python", "/app/app.py"]
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           env:
             - name: APP_VERSION
               value: {{ .Chart.AppVersion | quote }}

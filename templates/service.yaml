@@ -5,6 +5,13 @@ metadata:
   labels:
     {{- include "pedalroute.labels" . | nindent 4 }}
 spec:
+  # Platform team: keep each client's traffic in its own zone to cut cross-zone data transfer costs.
+  {{- if .Values.zoneRouting.enabled }}
+    {{- if lt (int .Values.autoscaling.minReplicas) 3 }}
+    {{- fail "zoneRouting needs minReplicas of at least 3: one hot and one idle pod average inside the HPA tolerance" }}
+    {{- end }}
+  trafficDistribution: PreferClose
+    {{- end }}
   selector:
     {{- include "pedalroute.selectorLabels" . | nindent 4 }}
   ports:
